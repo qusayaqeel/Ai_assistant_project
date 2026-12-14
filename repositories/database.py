@@ -13,7 +13,7 @@ class DatabaseManager:
 
     def __init__(self, db_path: str = "personal_assistant.db") -> None:
         self._db_path = db_path
-        self._connection = sqlite3.connect(db_path)
+        self._connection = sqlite3.connect(db_path, check_same_thread=False)
         self._connection.row_factory = sqlite3.Row
         self._connection.execute("PRAGMA foreign_keys = ON;")
         self.initialize_schema()

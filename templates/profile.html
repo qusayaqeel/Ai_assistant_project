@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Personal Profile{% endblock %}
+{% block page_heading %}Personal Profile &amp; Security{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="pa-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-person-vcard text-primary me-2"></i>Update Profile Information</h6>
+            <form method="post" action="{{ url_for('auth.profile') }}">
+                <input type="hidden" name="action" value="update_profile">
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Full Name</label>
+                    <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-medium">Email Address</label>
+                    <input type="email" name="email" class="form-control" value="{{ user.email }}" required>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i> Save Profile Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="pa-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock text-primary me-2"></i>Change Password</h6>
+            <form method="post" action="{{ url_for('auth.profile') }}">
+                <input type="hidden" name="action" value="change_password">
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Current Password</label>
+                    <input type="password" name="current_password" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-medium">New Password (min 8 characters)</label>
+                    <input type="password" name="new_password" class="form-control" required minlength="8">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-medium">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control" required minlength="8">
+                </div>
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-key me-1"></i> Update Password
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

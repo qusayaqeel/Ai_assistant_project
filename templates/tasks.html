@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block page_heading %}Task Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Add Task Form -->
+    <div class="col-lg-4">
+        <div class="pa-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-plus-square text-primary me-2"></i>Create New Task</h6>
+            <form method="post" action="{{ url_for('schedule.tasks') }}">
+                <input type="hidden" name="action" value="add">
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Title</label>
+                    <input type="text" name="title" class="form-control" placeholder="Submit SE Report" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Due Date</label>
+                    <input type="date" name="due_date" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Priority</label>
+                    <select name="priority" class="form-select">
+                        {% for p in priorities %}
+                            <option value="{{ p }}" {% if p == 'Medium' %}selected{% endif %}>{{ p }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Description (optional)</label>
+                    <textarea name="description" class="form-control" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-plus-lg me-1"></i> Add Task
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tasks List & Filters -->
+    <div class="col-lg-8">
+        <div class="pa-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-check2-square text-primary me-2"></i>Your Tasks</h6>
+                <form method="get" action="{{ url_for('schedule.tasks') }}" class="d-flex flex-wrap gap-2">
+                    <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                        <option value="">All Statuses</option>
+                        {% for s in statuses %}
+                            <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="priority" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                        <option value="">All Priorities</option>
+                        {% for p in priorities %}
+                            <option value="{{ p }}" {% if priority_filter == p %}selected{% endif %}>{{ p }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            {% if tasks %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Task</th>
+                                <th>Due Date</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for t in tasks %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold {% if t.status == 'Completed' %}text-decoration-line-through text-muted{% endif %}">{{ t.title }}</div>
+                                    {% if t.description %}<div class="text-muted">{{ t.description }}</div>{% endif %}
+                                </td>
+                                <td class="text-nowrap">{{ t.due_date.isoformat() }}</td>
+                                <td>
+                                    <span class="badge {% if t.priority == 'High' %}bg-danger-subtle text-danger{% elif t.priority == 'Medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                        {{ t.priority }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if t.status == 'Completed' %}bg-success{% elif t.status == 'Overdue' %}bg-danger{% elif t.status == 'In Progress' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                                        {{ t.status }}
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <form method="post" action="{{ url_for('schedule.update_task_status', item_id=t.item_id) }}" class="d-inline">
+                                        <select name="status" class="form-select form-select-sm d-inline-block" style="width: auto;" onchange="this.form.submit()">
+                                            {% for s in settable_statuses %}
+                                                <option value="{{ s }}" {% if t.status == s %}selected{% endif %}>{{ s }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </form>
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editTask{{ t.item_id }}">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form method="post" action="{{ url_for('schedule.delete_task', item_id=t.item_id) }}" class="d-inline" onsubmit="return confirm('Delete this task?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+
+                            <!-- Edit Task Modal -->
+                            <div class="modal fade" id="editTask{{ t.item_id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content rounded-4">
+                                        <form method="post" action="{{ url_for('schedule.tasks') }}">
+                                            <div class="modal-header">
+                                                <h6 class="modal-title fw-bold">Edit Task</h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <input type="hidden" name="action" value="edit">
+                                                <input type="hidden" name="item_id" value="{{ t.item_id }}">
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-medium">Title</label>
+                                                    <input type="text" name="title" class="form-control" value="{{ t.title }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-medium">Due Date</label>
+                                                    <input type="date" name="due_date" class="form-control" value="{{ t.due_date.isoformat() }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-medium">Priority</label>
+                                                    <select name="priority" class="form-select">
+                                                        {% for p in priorities %}
+                                                            <option value="{{ p }}" {% if t.priority == p %}selected{% endif %}>{{ p }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-medium">Description</label>
+                                                    <textarea name="description" class="form-control" rows="2">{{ t.description }}</textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0 py-3 text-center">No tasks match the current filter.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

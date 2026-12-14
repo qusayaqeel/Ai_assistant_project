@@ -65,18 +65,26 @@ class AuthController:
         """End the active user session (FR2 / UC2)."""
         self._current_user = None
 
-    def get_profile(self) -> User:
+    def get_user_by_id(self, user_id: int) -> Optional[User]:
+        """Look up a user by ID (used by stateless web session handlers)."""
+        return self._user_repo.get_by_id(user_id)
+
+    def get_profile(self, user_id: Optional[int] = None) -> User:
         """Return the logged-in user's own profile (FR3 / UC3)."""
-        user = self.require_authenticated_user()
-        refreshed = self._user_repo.get_by_id(user.user_id)  # type: ignore[arg-type]
+        target_id = user_id if user_id is not None else self.require_authenticated_user().user_id
+        assert target_id is not None
+        refreshed = self._user_repo.get_by_id(target_id)
         if refreshed is None:
             raise ValueError("User account not found.")
-        self._current_user = refreshed
+        if user_id is None:
+            self._current_user = refreshed
         return refreshed
 
-    def update_profile(self, name: str, email: str) -> User:
+    def update_profile(
+        self, name: str, email: str, user_id: Optional[int] = None
+    ) -> User:
         """Update the logged-in user's name and/or email (FR3 / UC3)."""
-        user = self.require_authenticated_user()
+        user = self.get_profile(user_id=user_id)
         new_email = (email or "").strip().lower()
         existing = self._user_repo.get_by_email(new_email)
         if existing is not None and existing.user_id != user.user_id:
@@ -84,7 +92,8 @@ class AuthController:
 
         user.update_profile(name=name, email=new_email)
         self._user_repo.update(user)
-        self._current_user = user
+        if user_id is None:
+            self._current_user = user
         return user
 
     def change_password(
@@ -92,12 +101,14 @@ class AuthController:
         current_password: str,
         new_password: str,
         confirm_password: Optional[str] = None,
+        user_id: Optional[int] = None,
     ) -> None:
         """Verify current password and update to a new hashed password (FR3 / UC3)."""
-        user = self.require_authenticated_user()
+        user = self.get_profile(user_id=user_id)
         if confirm_password is not None and new_password != confirm_password:
             raise ValueError("New password and confirmation do not match.")
 
         user.change_password(current_password=current_password, new_password=new_password)
         self._user_repo.update(user)
-        self._current_user = user
+        if user_id is None:
+            self._current_user = user

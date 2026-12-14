@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Personal Dashboard{% endblock %}
+
+{% block content %}
+<!-- Active In-App Alerts Banner -->
+{% if data.alerts %}
+<div class="pa-card p-3 mb-4 border-warning border-opacity-50" style="background: #fffbeb;">
+    <h6 class="fw-bold text-warning-emphasis mb-2">
+        <i class="bi bi-bell-fill me-2"></i>Active In-App Alerts &amp; Notifications ({{ data.alerts|length }})
+    </h6>
+    <ul class="mb-0 ps-3">
+        {% for alert in data.alerts %}
+            <li class="small {% if 'EXCEEDED' in alert %}text-danger fw-semibold{% else %}text-dark{% endif %}">{{ alert }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<!-- KPI Summary Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="pa-kpi-card">
+            <div>
+                <div class="text-muted small">Upcoming (7 Days)</div>
+                <div class="fs-3 fw-bold">{{ data.upcoming_items|length }}</div>
+            </div>
+            <div class="pa-kpi-icon bg-indigo-soft"><i class="bi bi-calendar-week"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="pa-kpi-card">
+            <div>
+                <div class="text-muted small">Open / Overdue Tasks</div>
+                <div class="fs-3 fw-bold">{{ data.open_tasks|length }}</div>
+            </div>
+            <div class="pa-kpi-icon bg-amber-soft"><i class="bi bi-list-check"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="pa-kpi-card">
+            <div>
+                <div class="text-muted small">Active Goals</div>
+                <div class="fs-3 fw-bold">{{ data.active_goals|length }}</div>
+            </div>
+            <div class="pa-kpi-icon bg-emerald-soft"><i class="bi bi-bullseye"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="pa-kpi-card">
+            <div>
+                <div class="text-muted small">Tracked Budgets</div>
+                <div class="fs-3 fw-bold">{{ data.budgets|length }}</div>
+            </div>
+            <div class="pa-kpi-icon bg-sky-soft"><i class="bi bi-wallet2"></i></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Upcoming Appointments & Events (Polymorphic ScheduledItem summaries) -->
+    <div class="col-lg-6">
+        <div class="pa-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-calendar-event text-primary me-2"></i>Upcoming Appointments &amp; Events (Next 7 Days)</h6>
+                <a href="{{ url_for('schedule.appointments') }}" class="btn btn-sm btn-light">Manage</a>
+            </div>
+            {% if data.upcoming_summaries %}
+                <div class="list-group list-group-flush">
+                    {% for summary in data.upcoming_summaries %}
+                        <div class="list-group-item px-0 py-2 border-light-subtle small">
+                            <i class="bi bi-dot text-primary fs-5 align-middle"></i> {{ summary }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0">No upcoming appointments or events in the next 7 days.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pending & Overdue Tasks -->
+    <div class="col-lg-6">
+        <div class="pa-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-check2-square text-warning me-2"></i>Pending &amp; Overdue Tasks</h6>
+                <a href="{{ url_for('schedule.tasks') }}" class="btn btn-sm btn-light">Manage</a>
+            </div>
+            {% if data.open_tasks %}
+                <div class="list-group list-group-flush">
+                    {% for t in data.open_tasks %}
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center border-light-subtle">
+                            <div>
+                                <div class="fw-medium small">{{ t.title }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Due: {{ t.due_date.isoformat() }} &bull; Priority: {{ t.priority }}</div>
+                            </div>
+                            <span class="badge {% if t.status == 'Overdue' %}bg-danger{% elif t.status == 'In Progress' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                                {{ t.status }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0">All caught up! No pending or overdue tasks.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Active Goals -->
+    <div class="col-lg-6">
+        <div class="pa-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-bullseye text-success me-2"></i>Active Personal Goals</h6>
+                <a href="{{ url_for('goals.goals') }}" class="btn btn-sm btn-light">Manage</a>
+            </div>
+            {% if data.active_goals %}
+                {% for g in data.active_goals %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-medium">{{ g.title }} <span class="text-muted">({{ g.category }})</span></span>
+                            <span class="fw-semibold">{{ "%.0f"|format(g.progress) }}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ g.progress }}%;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted small mb-0">No active personal goals right now.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Current Budget Status -->
+    <div class="col-lg-6">
+        <div class="pa-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-wallet2 text-info me-2"></i>Current Budget Status</h6>
+                <a href="{{ url_for('budgets.budgets') }}" class="btn btn-sm btn-light">Manage</a>
+            </div>
+            {% if data.budgets %}
+                {% for b in data.budgets %}
+                    {% set pct = b.utilization_percent() %}
+                    {% set bar_pct = 100 if pct > 100 else pct %}
+                    {% set status = b.get_status() %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center small mb-1">
+                            <span class="fw-medium">
+                                {{ b.category }}
+                                <span class="badge ms-1 {% if status == 'Exceeded' %}bg-danger{% elif status == 'Threshold Reached' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                    {{ status }}
+                                </span>
+                            </span>
+                            <span class="text-muted">{{ "%.2f"|format(b.spent) }} / {{ "%.2f"|format(b.limit_amount) }}</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {% if status == 'Exceeded' %}bg-danger{% elif status == 'Threshold Reached' %}bg-warning{% else %}bg-primary{% endif %}"
+                                 style="width: {{ bar_pct }}%;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted small mb-0">No budgets defined yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block page_heading %}Events &amp; In-App Notifications{% endblock %}
+
+{% block content %}
+<!-- Active In-App Event Notifications (FR10) -->
+{% if notifications %}
+<div class="alert alert-info border-0 shadow-sm rounded-3 mb-4">
+    <h6 class="fw-bold mb-2"><i class="bi bi-bell-fill me-2"></i>Active Event Reminders</h6>
+    <ul class="mb-0 small">
+        {% for note in notifications %}
+            <li>{{ note }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- Add Event Form -->
+    <div class="col-lg-4">
+        <div class="pa-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-calendar-heart text-primary me-2"></i>Add Event</h6>
+            <form method="post" action="{{ url_for('schedule.events') }}">
+                <input type="hidden" name="action" value="add">
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Title</label>
+                    <input type="text" name="title" class="form-control" placeholder="Ahmed's Birthday" required>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-medium">Date</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-medium">Time</label>
+                        <input type="time" name="event_time" class="form-control" value="18:00" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Category / Type</label>
+                    <input type="text" name="event_type" class="form-control" placeholder="Birthday, Meeting, Celebration..." value="Social" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">In-App Reminder</label>
+                    <select name="notify_before_minutes" class="form-select">
+                        <option value="">No reminder</option>
+                        <option value="60">1 hour before</option>
+                        <option value="1440">1 day before</option>
+                        <option value="4320">3 days before</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Description (optional)</label>
+                    <textarea name="description" class="form-control" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-plus-lg me-1"></i> Save Event
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Events List -->
+    <div class="col-lg-8">
+        <div class="pa-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-stars text-primary me-2"></i>Scheduled Events</h6>
+            {% if events %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Date &amp; Time</th>
+                                <th>Event</th>
+                                <th>Reminder</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for ev in events %}
+                            <tr>
+                                <td class="text-nowrap fw-medium">
+                                    {{ ev.date.isoformat() }} <span class="text-muted">{{ ev.event_time.strftime('%H:%M') }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-sky-soft me-1">{{ ev.event_type }}</span>
+                                    <span class="fw-semibold">{{ ev.title }}</span>
+                                    {% if ev.description %}<div class="text-muted">{{ ev.description }}</div>{% endif %}
+                                </td>
+                                <td>
+                                    {% if ev.notify_before_minutes %}
+                                        <span class="badge bg-amber-soft"><i class="bi bi-bell me-1"></i>{{ ev.notify_before_minutes }}m before</span>
+                                    {% else %}
+                                        <span class="text-muted">None</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editEv{{ ev.item_id }}">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form method="post" action="{{ url_for('schedule.delete_event', item_id=ev.item_id) }}" class="d-inline" onsubmit="return confirm('Delete this event?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+
+                            <!-- Edit Event Modal -->
+                            <div class="modal fade" id="editEv{{ ev.item_id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content rounded-4">
+                                        <form method="post" action="{{ url_for('schedule.events') }}">
+                                            <div class="modal-header">
+                                                <h6 class="modal-title fw-bold">Edit Event</h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <input type="hidden" name="action" value="edit">
+                                                <input type="hidden" name="item_id" value="{{ ev.item_id }}">
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-medium">Title</label>
+                                                    <input type="text" name="title" class="form-control" value="{{ ev.title }}" required>
+                                                </div>
+                                                <div class="row g-2 mb-3">
+                                                    <div class="col-6">
+                                                        <label class="form-label small fw-medium">Date</label>
+                                                        <input type="date" name="date" class="form-control" value="{{ ev.date.isoformat() }}" required>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small fw-medium">Time</label>
+                                                        <input type="time" name="event_time" class="form-control" value="{{ ev.event_time.strftime('%H:%M') }}" required>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-medium">Category / Type</label>
+                                                    <input type="text" name="event_type" class="form-control" value="{{ ev.event_type }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-medium">In-App Reminder</label>
+                                                    <select name="notify_before_minutes" class="form-select">
+                                                        <option value="" {% if not ev.notify_before_minutes %}selected{% endif %}>No reminder</option>
+                                                        <option value="60" {% if ev.notify_before_minutes == 60 %}selected{% endif %}>1 hour before</option>
+                                                        <option value="1440" {% if ev.notify_before_minutes == 1440 %}selected{% endif %}>1 day before</option>
+                                                        <option value="4320" {% if ev.notify_before_minutes == 4320 %}selected{% endif %}>3 days before</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-medium">Description</label>
+                                                    <textarea name="description" class="form-control" rows="2">{{ ev.description }}</textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0 py-3 text-center">No events scheduled yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

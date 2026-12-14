@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Personal Goals{% endblock %}
+{% block page_heading %}Personal Goal Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Add Goal Form -->
+    <div class="col-lg-4">
+        <div class="pa-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-bullseye text-primary me-2"></i>Define Personal Goal</h6>
+            <form method="post" action="{{ url_for('goals.goals') }}">
+                <input type="hidden" name="action" value="add">
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Goal Title</label>
+                    <input type="text" name="title" class="form-control" placeholder="Learn Python" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Category</label>
+                    <input type="text" name="category" class="form-control" placeholder="Education, Fitness, Project..." required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Target Date</label>
+                    <input type="date" name="target_date" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Description (optional)</label>
+                    <textarea name="description" class="form-control" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-plus-lg me-1"></i> Create Goal
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Goals Cards -->
+    <div class="col-lg-8">
+        <div class="row g-3">
+            {% if goals %}
+                {% for g in goals %}
+                {% set status = g.get_status() %}
+                <div class="col-12">
+                    <div class="pa-card p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <span class="badge bg-indigo-soft me-1">{{ g.category }}</span>
+                                <span class="badge {% if status == 'Completed' %}bg-success{% elif status == 'In Progress' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                    {{ status }}
+                                </span>
+                                <h6 class="fw-bold mt-2 mb-0">{{ g.title }}</h6>
+                                {% if g.description %}<p class="text-muted small mb-0">{{ g.description }}</p>{% endif %}
+                            </div>
+                            <div class="text-end">
+                                <div class="small text-muted mb-2"><i class="bi bi-calendar me-1"></i>Target: {{ g.target_date.isoformat() }}</div>
+                                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editGoal{{ g.goal_id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="post" action="{{ url_for('goals.delete_goal', goal_id=g.goal_id) }}" class="d-inline" onsubmit="return confirm('Delete this goal?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between small mt-3 mb-1">
+                            <span class="text-muted">Completion Progress</span>
+                            <span class="fw-bold">{{ "%.0f"|format(g.progress) }}%</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 10px;">
+                            <div class="progress-bar {% if status == 'Completed' %}bg-success{% else %}bg-primary{% endif %}"
+                                 role="progressbar" style="width: {{ g.progress }}%;"></div>
+                        </div>
+
+                        <!-- Quick Progress Update (FR8) -->
+                        <form method="post" action="{{ url_for('goals.update_progress', goal_id=g.goal_id) }}" class="d-flex align-items-center gap-2">
+                            <label class="small text-muted text-nowrap mb-0">Update % (0–100):</label>
+                            <input type="number" name="progress" min="0" max="100" step="1"
+                                   value="{{ '%.0f'|format(g.progress) }}" class="form-control form-control-sm" style="max-width: 110px;" required>
+                            <button type="submit" class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-arrow-up-circle me-1"></i> Update
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Edit Goal Modal -->
+                <div class="modal fade" id="editGoal{{ g.goal_id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content rounded-4">
+                            <form method="post" action="{{ url_for('goals.goals') }}">
+                                <div class="modal-header">
+                                    <h6 class="modal-title fw-bold">Edit Goal</h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <input type="hidden" name="action" value="edit">
+                                    <input type="hidden" name="goal_id" value="{{ g.goal_id }}">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-medium">Title</label>
+                                        <input type="text" name="title" class="form-control" value="{{ g.title }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-medium">Category</label>
+                                        <input type="text" name="category" class="form-control" value="{{ g.category }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-medium">Target Date</label>
+                                        <input type="date" name="target_date" class="form-control" value="{{ g.target_date.isoformat() }}" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-medium">Description</label>
+                                        <textarea name="description" class="form-control" rows="2">{{ g.description }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="pa-card p-5 text-center text-muted small">
+                        No personal goals yet. Create your first goal on the left!
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

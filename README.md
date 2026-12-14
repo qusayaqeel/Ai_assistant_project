@@ -33,7 +33,9 @@ The application provides university students, faculty, and staff with one privat
 ### Modular Folder Structure
 ```text
 .
-├── main.py                     # Composition root & CLI entry point
+├── app.py                      # Flask Web App factory & entry point (http://127.0.0.1:5000)
+├── main.py                     # Console (CLI) composition root & entry point
+├── requirements.txt            # Python dependencies (Flask, pytest)
 ├── models/                     # Domain Entities (Section 11 Class Diagram)
 │   ├── user.py                 # User (salted password hashing & validation)
 │   ├── scheduled_item.py       # ScheduledItem (Abstract Base Class)
@@ -49,19 +51,28 @@ The application provides university students, faculty, and staff with one privat
 │   ├── schedule_repo.py        # SQLiteScheduleRepository
 │   ├── goal_repo.py            # SQLiteGoalRepository
 │   └── budget_repo.py          # SQLiteBudgetRepository
-├── controllers/                # Business Logic Layer (MVC Controllers)
+├── controllers/                # Business Logic Layer (MVC Controllers — shared by Web & CLI)
 │   ├── auth_controller.py
 │   ├── schedule_controller.py
 │   ├── goal_controller.py
 │   ├── budget_controller.py
 │   └── dashboard_controller.py
-├── views/                      # Console Presentation Layer (MVC Views)
+├── routes/                     # Thin Flask HTTP Blueprints (Web Presentation Layer)
+│   ├── auth_routes.py          # /login, /register, /logout, /profile
+│   ├── dashboard_routes.py     # /, /dashboard, /summaries
+│   ├── schedule_routes.py      # /appointments, /tasks, /events
+│   ├── goal_routes.py          # /goals
+│   └── budget_routes.py        # /budgets, /expenses
+├── templates/                  # Modern Bootstrap 5 Jinja2 HTML templates
+├── static/css/style.css        # Custom modern theme styling
+├── views/                      # Console (CLI) Presentation Layer
 │   ├── auth_view.py
 │   ├── schedule_view.py
 │   ├── goal_budget_view.py
 │   └── dashboard_view.py
 └── tests/
-    └── test_acceptance.py      # Automated Acceptance Tests (Section 10)
+    ├── test_acceptance.py      # Automated Acceptance Tests (Section 10)
+    └── test_web.py             # Flask Web UI Integration Tests
 ```
 
 ### How OOP Pillars Were Applied
@@ -80,7 +91,19 @@ The application provides university students, faculty, and staff with one privat
 ---
 
 ## Setup & Running the Application
-**Requirements:** Python 3.10+ (uses only the Python standard library — no `pip install` needed).
+**Requirements:** Python 3.10+.
+
+### Option 1: Modern Flask Web Application (Recommended)
+Because the backend strictly follows **MVC & SOLID principles** (SRP, ISP, DIP), we added a full Flask Web UI (`routes/`, `templates/`, `static/`) directly on top of the existing `controllers/` and `repositories/` without duplicating or changing any core business logic.
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+Then open your browser at **`http://127.0.0.1:5000`**.
+
+### Option 2: Console (CLI) Application (Zero Dependencies)
+The original menu-driven Python Console UI remains fully functional using only the Python standard library:
 
 ```bash
 python main.py
